@@ -37,6 +37,11 @@ class GetAllService extends BaseService
             $args['search_columns'] = ['post_title'];
         }
 
+        // Lọc theo ngôn ngữ (Polylang)
+        if (!empty($request['lang']) && function_exists('pll_current_language')) {
+            $args['lang'] = sanitize_text_field($request['lang']);
+        }
+
         $query = new \WP_Query($args);
 
         $data = [];
@@ -45,7 +50,9 @@ class GetAllService extends BaseService
         while ($query->have_posts()) {
             $query->the_post();
             $post = get_post();
-            $data[] = $formatter($post);
+            $item = $formatter($post);
+            $item['taxonomies'] = $this->getPostTaxonomiesData($post);
+            $data[] = $item;
         }
         wp_reset_postdata();
 
@@ -61,6 +68,26 @@ class GetAllService extends BaseService
             'data' => $data,
             'args' => $args,
         ];
+    }
+
+    /**
+     * Lấy taxonomies của post (tất cả taxonomy gắn với post_type đó) và terms của post.
+     * Trả về dạng: [ 'category' => [ ['id'=>1,'name'=>'...','slug'=>'...'], ... ], 'post_tag' => [...] ]
+     *
+     * @param \WP_Post $post
+     * @return array<string, array>
+     */
+    protected function getPostTaxonomiesData(\WP_Post $post): array
+    {
+        $taxonomies = get_object_taxonomies($post->post_type, 'objects');
+        $result = [];
+
+        foreach ($taxonomies as $tax) {
+            $terms = $this->getPostTerms($post->ID, $tax->name, ['id', 'name', 'slug', 'description']);
+            $result[$tax->name] = $terms;
+        }
+
+        return $result;
     }
 
     /**

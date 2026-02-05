@@ -2,9 +2,11 @@
 
 use App\Core\Router;
 
-// Đảm bảo class get-all được load (tránh lỗi "Controller not found" khi dùng classmap-authoritative)
+// Đảm bảo class get-all và detail được load (tránh lỗi "Controller not found" khi dùng classmap-authoritative)
 require_once dirname(__DIR__) . '/app/Services/GetAllService.php';
 require_once dirname(__DIR__) . '/app/Controllers/GetAllController.php';
+require_once dirname(__DIR__) . '/app/Services/PostTypeDetailService.php';
+require_once dirname(__DIR__) . '/app/Controllers/PostTypeDetailController.php';
 use App\Core\Middleware\JWTAuthMiddleware;
 use App\Core\Middleware\SalesRoleMiddleware;
 use App\Core\Middleware\AdminRoleMiddleware;
@@ -72,7 +74,9 @@ add_action('rest_api_init', function () {
     // Static params routes (public - for Next.js static generation)
     Router::get('/generate-static-params/{type}', 'StaticParamsController@generate');
 
-    // Get-all: danh sách theo post_type (products, awards, post, ...)
-    // GET /get-all/{post_type}?limit=10&paged=1&s=...&order=DESC&orderby=modified&exclude=1,2&tax=category&category=slug1,slug2
+    // Get-all: danh sách theo post_type
     Router::get('/get-all/{post_type}', 'GetAllController@index');
+
+    // Detail: chi tiết 1 post theo slug. Params: post_type (tùy chọn), acf=1, fields=...
+    Router::get('/detail/{slug}', 'PostTypeDetailController@showBySlug');
 });

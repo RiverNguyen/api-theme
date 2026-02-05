@@ -4,20 +4,35 @@ namespace App\Controllers;
 
 use App\Core\Base\BaseController;
 use App\Services\GetAllService;
+use App\Services\LanguageService;
 use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * API get-all: GET /get-all/{post_type}
- * Query params: limit, paged, tax, s, order, orderby, exclude, + taxonomy slugs (category=slug1,slug2)
+ * API get-all: GET /get-all/{post_type} (danh sách)
  */
 class GetAllController extends BaseController
 {
     protected $getAllService;
+    private $languageService;
 
     public function __construct()
     {
         $this->getAllService = new GetAllService();
+        $this->languageService = new LanguageService();
+    }
+
+    private function getLanguageFromRequest(WP_REST_Request $request): string
+    {
+        $langParam = $request->get_param('lang');
+        if (!empty($langParam)) {
+            return $langParam;
+        }
+        $langHeader = $request->get_header('X-Language');
+        if (!empty($langHeader)) {
+            return $langHeader;
+        }
+        return $this->languageService->getDefaultLanguage();
     }
 
     /**
@@ -34,6 +49,7 @@ class GetAllController extends BaseController
             $request->get_url_params(),
             $request->get_query_params()
         );
+        $params['lang'] = $this->getLanguageFromRequest($request);
 
         $result = $this->getAllService->getAll($postType, $params);
 
